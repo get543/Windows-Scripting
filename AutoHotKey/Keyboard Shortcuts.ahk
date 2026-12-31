@@ -22,6 +22,7 @@ A_TrayMenu.Add("Shortcut List", (*) =>
         . "- Page Up`t: Reload Script (Stop Auto Clicker)`n"
         . "- Alt + F1`t`t: Toggle Twitch Theatre Mode & Vertical Tabs`n"
         . "- Insert`t`t: Switch Output Device Script`n"
+        . "- Alt + /`t`t: Cycle between multiple output devices`n"
         . "- Scroll Lock`t: Start OBS Replay Buffer"
     ))
     
@@ -85,6 +86,22 @@ A_TrayMenu.Add("Enable Discord RPC", (*) => EnableDiscordRPC())
 
 ;! ==============================================================================
 
+A_TrayMenu.Add("yt-dlp GUI", (*) =>
+    RunWait(
+        '*RunAs pwsh.exe -ExecutionPolicy Bypass -File "'
+        A_ScriptDir '\..\yt-dlp\ytdlpscript-gui.ps1"', , 'Hide'
+    ))
+
+;! ==============================================================================
+
+A_TrayMenu.Add("SystemUpgrade GUI", (*) =>
+    RunWait(
+        '*RunAs pwsh.exe -ExecutionPolicy Bypass -File "'
+        A_ScriptDir '\..\SystemUpgrade\systemupgrade-gui.ps1"', , 'Hide'
+    ))
+
+;! ==============================================================================
+
 ; Create a new, blank menu object for the sub-menu
 ResMenu := Menu()
 
@@ -111,6 +128,36 @@ ChangeResolution(w, h, refreshRate, colorDepth := 32) {
     NumPut("UInt", refreshRate, dM, 120)
     DllCall("ChangeDisplaySettingsA", "Ptr", dM, "UInt", 0)
 }
+
+;! ==============================================================================
+
+ResMenu := Menu()
+
+; Resolutions to this new sub-menu
+ResMenu.Add("scrcpy audio only", (*) => 
+    RunWait(
+        '*RunAs cmd.exe /c scrcpy --no-video --no-control --audio-codec=opus', , 'Hide'
+    )
+)
+ResMenu.Add("scrcpy audio only with adb device", (*) => 
+    RunWait(
+        '*RunAs cmd.exe /c scrcpy --no-video --no-control --audio-codec=opus -s "adb-613db0a3-8T620i (2)._adb-tls-connect._tcp"', , 'Hide'
+    )
+)
+ResMenu.Add("scrcpy video & audio", (*) => 
+    RunWait(
+        '*RunAs powershell.exe -Command "scrcpy --video-bit-rate=20M"'
+    )
+)
+ResMenu.Add("adb kill-server", (*) => 
+    RunWait(
+        '*RunAs powershell.exe -Command "adb kill-server"'
+    )
+)
+
+; Attach the sub-menu to the main tray menu
+A_TrayMenu.Add("Scrcpy Command", ResMenu)
+
 
 ;! ==============================================================================
 
@@ -201,45 +248,6 @@ rearrangeOCRresult(result, diff := 0) {
         text .= "`n"
     }
     return text
-}
-
-;! ==============================================================================
-
-A_TrayMenu.Add("Check SpotiFLAC Server", (*) => CheckSpotiflacServer())
-
-CheckSpotiflacServer() {
-
-    ; Path to SpotiFLAC.exe (replace with the full path if it's not in the same folder as this script)
-    global spotiFlacPath := "C:\Users\" . A_UserName . "\Downloads\SpotiFLAC.exe"
-
-    SetTimer CheckServerStatus, 60000 ; Check every 60 seconds
-
-    CheckServerStatus() {
-        static lastNotifiedHour := -1
-
-        currentHour := Integer(A_Hour)
-
-        ; Check if current hour is divisible by 3 (0, 3, 6, 9, 12, 15, 18, 21)
-        isUptimeHour := (Mod(currentHour, 3) == 0)
-
-        ; Trigger action once at the start of each uptime window
-        if (isUptimeHour && lastNotifiedHour != currentHour) {
-
-            ; Launch SpotiFLAC
-            try {
-                Run spotiFlacPath
-            } catch {
-                TrayTip "Server is online, but failed to launch SpotiFLAC. Check the file path.", "Error", "16"
-            }
-
-            ; Show notification and play alert sound
-            TrayTip "Server is ONLINE! SpotiFLAC has been launched.", "Server Status Alert", 1
-            SoundPlay "*-1"
-
-            ; Remember this hour so it doesn't trigger repeatedly every minute
-            lastNotifiedHour := currentHour
-        }
-    }
 }
 
 ;! ==============================================================================

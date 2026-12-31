@@ -5,8 +5,8 @@
 ;*   This script lets you quickly switch the default Windows audio output device
 ;*   without opening Sound settings. It maintains a list of preferred devices and
 ;*   lets you:
-;*       - Tap Alt + Insert: swap between the current device and the last used one
-;*       - Hold Alt + Insert: cycle through the configured devices one by one
+;*       - Tap Alt + /: swap between the current device and the last used one
+;*       - Hold Alt + /: cycle through the configured devices one by one
 ;*   The current device name is shown in a small on-screen display near the bottom
 ;*   of the screen.
 ;*
@@ -23,7 +23,7 @@
 ;*   2. Double-click the file, or run it with AutoHotkey v2:
 ;*         "C:\Program Files\AutoHotkey\AutoHotkey64.exe" "OutputDeviceSwap.ahk"
 ;*      If you prefer, compile it to an .exe using Ahk2Exe.
-;*   3. Press Alt + Insert to switch outputs.
+;*   3. Press Alt + / to switch outputs.
 ;*
 ;* Notes:
 ;*   - The script calls SoundVolumeView.exe /SetDefault "Device Name" all
@@ -56,10 +56,10 @@ global IsCycling := false
 TAP_THRESHOLD_MS := 250
 
 ; ==============================================================================
-; HOTKEY HANDLERS (Alt + Insert)
+; HOTKEY HANDLERS (Alt + /)
 ; ==============================================================================
 
-!Insert::
+!/::
 {
     global CurrentIndex, LastIndex, PendingIndex, IsCycling
 
@@ -71,11 +71,11 @@ TAP_THRESHOLD_MS := 250
     }
 
     ; 2. INITIAL PRESS: Distinguish between rapid tap vs. hold
-    insertReleased := KeyWait("Insert", "T" . (TAP_THRESHOLD_MS / 1000))
+    keyReleased := KeyWait("/", "T" . (TAP_THRESHOLD_MS / 1000))
     altHeld := GetKeyState("Alt", "P")
 
     ; --- PATH A: QUICK TAP (Swap Current <-> Last) ---
-    if (insertReleased && !altHeld) {
+    if (keyReleased && !altHeld) {
         if (CurrentIndex != LastIndex) {
             temp := CurrentIndex
             CurrentIndex := LastIndex
